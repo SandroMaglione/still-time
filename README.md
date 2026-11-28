@@ -108,3 +108,7 @@ pnpm --dir deploy exec alchemy destroy --stage preview --profile admin
 ```
 
 `pnpm package` still builds the itch.io zip.
+
+## License
+
+Apache 2.0 ([LICENSE](LICENSE)). Keep the [NOTICE](NOTICE) crediting Sandro Maglione at [typeonce.games](https://typeonce.games); the Typeonce name and logo are not covered, and the Silkscreen font keeps its own [SIL Open Font License](public/ui/fonts/OFL.txt).
