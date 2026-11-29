@@ -3,7 +3,7 @@
  * The page, the tests, the fuzzer and `ritmo-devtools lint` all build it here.
  */
 import { InputCapture } from "@typeonce/ritmo-browser"
-import { Clock, type HostClock } from "@typeonce/ritmo"
+import { Clock, Snapshot, type HostClock } from "@typeonce/ritmo"
 
 import { Flow, Game, Input, IntentEvent, STEP, ThumbInput, Time, type Intent, type Thumb } from "./schema.ts"
 import type { Best } from "./progress.ts"
@@ -81,6 +81,8 @@ export const makeRuntime = <const Debug extends DebugOption>(options: { readonly
       Input: IDLE_THUMB
     },
     machines: Game.Runtime.machines(Game.Runtime.machine(Flow, { _tag: "Playing" })),
+    // The saved shape, pinned: `ritmo-devtools lint` fails when it changes until the next migration is added.
+    saves: Snapshot.migrations("b33cfb32d7e494ab"),
     debug: options.debug
   })
   if (!made.ok) throw new Error(`Slap: invalid setup ${JSON.stringify(made.error)}`)

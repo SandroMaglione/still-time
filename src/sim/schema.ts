@@ -17,7 +17,8 @@ export const STEP = Clock.hz(60)
 export const Time = Clock.resource("Slap/Time", STEP)
 
 const point = S.Struct({ x: S.Number, y: S.Number })
-const deadline = S.declare(Clock.isDeadline(STEP))
+/** A step deadline: saved as a whole step count, refined from the integer so the save-schema fingerprint sees it. */
+const deadline = S.Int.pipe(S.check(S.isGreaterThanOrEqualTo(0)), S.annotate({ description: "ritmo/Clock.Deadline" }), S.refine(Clock.isDeadline(STEP)))
 /** A count: a whole number, zero or more. */
 const count = S.Int.check(S.isGreaterThanOrEqualTo(0))
 /** World seconds left in a phase. */
@@ -28,11 +29,17 @@ export const Body = Descriptor.ConstructedComponent(codec(point))("Slap/Body", {
   meta: { x: { unit: "m", hint: "Room metres from the left wall." }, y: { unit: "m", hint: "Room metres from the top wall." } }
 })
 
+/**
+ * Plus or minus the top speed, written out: `meta` ranges take literal numbers, and `-TUNING.player.speed` is typed
+ * `number`. The `satisfies` ties the top to `TUNING.player.speed`, so changing it fails to compile here.
+ */
+const PLAYER_SPEED_RANGE = [-5, 5] as const satisfies readonly [number, typeof TUNING.player.speed]
+
 /** The player's velocity this step, in real time (the world is what slows, not you). */
 export const Player = Descriptor.ConstructedComponent(codec(S.Struct({ vx: S.Number, vy: S.Number })))("Slap/Player", {
   meta: {
-    vx: { unit: "m/s", range: [-TUNING.player.speed, TUNING.player.speed] },
-    vy: { unit: "m/s", range: [-TUNING.player.speed, TUNING.player.speed] }
+    vx: { unit: "m/s", range: PLAYER_SPEED_RANGE },
+    vy: { unit: "m/s", range: PLAYER_SPEED_RANGE }
   }
 })
 
