@@ -28,17 +28,20 @@ export const BombsSystem = Game.System(
     commands: Game.System.commands(Game.System.despawns(Bomb, Enemy))
   },
   ({ queries, resources, events, commands }) => {
-    const me = queries.players.each()[0]?.data.body.get()
-    if (me === undefined) return
+    const player = queries.players.each()[0]
+    if (player === undefined) return
+    const me = queries.players.data.body.get(player)
     const room = roomOf(resources.run.get().room)
     const time = resources.time.get()
     const dt = time.dt * resources.pace.get().scale
     let wear = resources.wear.get()
     const downed = new Set<number>()
     const bursts: Array<{ x: number; y: number; born: number }> = []
-    for (const { entity, data } of queries.bombs.each()) {
-      const at = data.body.get()
-      const bomb = data.bomb.get()
+    const { data } = queries.bombs
+    const enemies = queries.enemies.data
+    for (const entity of queries.bombs.each()) {
+      const at = data.body.get(entity)
+      const bomb = data.bomb.get(entity)
       const walls = wallsOf(room, resources.doors.get(), wear)
       if (bomb._tag === "flying") {
         const d = Ops.hypot(bomb.tx - at.x, bomb.ty - at.y)
@@ -46,14 +49,14 @@ export const BombsSystem = Game.System(
         const next = d <= step ? { x: bomb.tx, y: bomb.ty } : { x: at.x + ((bomb.tx - at.x) / d) * step, y: at.y + ((bomb.ty - at.y) / d) * step }
         // It lands where it is when it would fly into a wall, or at its mark.
         const blocked = insidePillar(next.x, next.y, 0.15, walls) || next.x < 0 || next.y < 0 || next.x > room.w || next.y > room.h
-        if (!blocked) data.body.set(next)
-        if (blocked || d <= step) data.bomb.transition({ from: "flying", to: "lit", data: { left: BOMB.fuse } })
+        if (!blocked) data.body.set(entity, next)
+        if (blocked || d <= step) data.bomb.transition(entity, { from: "flying", to: "lit", data: { left: BOMB.fuse } })
         continue
       }
       // oxlint-disable-next-line ritmo/no-float-timers -- world time, scaled by the slow motion
       const left = bomb.left - dt
       if (left > 0) {
-        data.bomb.update({ state: "lit", data: () => ({ left }) })
+        data.bomb.update(entity, { state: "lit", data: () => ({ left }) })
         continue
       }
       commands.despawn(entity)
@@ -61,10 +64,10 @@ export const BombsSystem = Game.System(
       const reaches = (x: number, y: number): boolean => Ops.hypot(x - at.x, y - at.y) <= BOMB.radius && clearLine(at.x, at.y, x, y, walls)
       if (reaches(me.x, me.y)) events.hit.emit({ by: "blast" })
       for (const e of queries.enemies.each()) {
-        const p = e.data.body.get()
-        if (downed.has(e.entity.id) || !reaches(p.x, p.y)) continue
-        downed.add(e.entity.id)
-        commands.despawn(e.entity)
+        const p = enemies.body.get(e)
+        if (downed.has(e.id) || !reaches(p.x, p.y)) continue
+        downed.add(e.id)
+        commands.despawn(e)
       }
       const breaks = room.pillars.map((p, i) => p.breaks !== undefined && wear[i] !== 0 && distanceTo(at.x, at.y, p) <= BOMB.radius)
       if (breaks.some((b) => b)) wear = wear.map((w, i) => (breaks[i] === true ? 0 : w))

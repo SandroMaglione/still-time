@@ -209,8 +209,8 @@ export const FightViewInspector = Game.Inspector(
     const time = resources.time.get()
     const room = roomAt(run.room) ?? ROOMS[0]
     if (room === undefined) throw new Error("Slap: no rooms")
-    const p = queries.players.each()[0]
-    const player = p === undefined ? null : { id: p.entity.id, ...p.data.body.get(), radius: TUNING.player.radius, vx: p.data.player.get().vx, vy: p.data.player.get().vy, attackRange: TUNING.attackRange }
+    const p = queries.players.rows()[0]
+    const player = p === undefined ? null : { id: p.id, ...p.values.body, radius: TUNING.player.radius, vx: p.values.player.vx, vy: p.values.player.vy, attackRange: TUNING.attackRange }
     const open = resources.doors.get()
     const wear = resources.wear.get()
     const plates = resources.plates.get()
@@ -219,71 +219,71 @@ export const FightViewInspector = Game.Inspector(
     const shut = room.doors.filter((_, i) => open[i] !== true)
     const sealed = (at: { x: number; y: number }): boolean => player !== null && shut.length > 0 && !clearLine(at.x, at.y, player.x, player.y, shut)
     const held = new Set(shut.flatMap((d) => (d.lock.kind === "clear" ? [d.lock.chamber] : [])))
-    const shooters = queries.shooters.each().flatMap(({ entity, data }): Array<EnemyView> => {
-      const { kind, captain, quiet } = data.enemy.get()
+    const shooters = queries.shooters.rows().flatMap(({ id, values }): Array<EnemyView> => {
+      const { kind, captain, quiet } = values.enemy
       if (!isShooter(kind)) return []
-      const at = data.body.get()
+      const at = values.body
       const spec = SHOOTERS[kind]
-      const reload = data.reload.get()
+      const reload = values.reload
       const locked = spec.scoped && reload.left <= spec.lock
       const aim = locked ? reload.aim : player === null ? Math.PI / 2 : Ops.atan2(player.y - at.y, player.x - at.x)
-      const arriving = data.post.get().arriving
+      const arriving = values.post.arriving
       // (Walking in, it has not noticed you yet. A wooden crate does not hide you.)
       const seesYou = !arriving && player !== null && canSee(at.x, at.y, player.x, player.y, spec.sight, sightWalls(walls))
       const laser = !spec.scoped || !seesYou || player === null ? null
         : { aim, locked, length: locked ? rayLength(at.x, at.y, aim, spec.sight, walls) : Ops.hypot(player.x - at.x, player.y - at.y) }
       return [{
-        id: entity.id, kind, x: at.x, y: at.y, radius: spec.radius,
+        id, kind, x: at.x, y: at.y, radius: spec.radius,
         charge: quiet ? 0 : Math.max(0, Math.min(1, 1 - reload.left / spec.period)),
         aim,
         sees: seesYou,
         sealed: sealed(at),
-        captain, quiet, arriving, key: null, holdsDoor: held.has(data.enemy.get().chamber),
+        captain, quiet, arriving, key: null, holdsDoor: held.has(values.enemy.chamber),
         melee: null,
         laser: quiet ? null : laser
       }]
     })
     // A stalker's charge is how still you are: how fast it creeps now.
     const still = 1 - Math.max(0, Math.min(1, (resources.pace.get().scale - TUNING.slow) / (1 - TUNING.slow)))
-    const stalkers = queries.stalkers.each().map(({ entity, data }): EnemyView => {
-      const at = data.body.get()
+    const stalkers = queries.stalkers.rows().map(({ id, values }): EnemyView => {
+      const at = values.body
       return {
-        id: entity.id, kind: "stalker", x: at.x, y: at.y, radius: STALKER.radius, charge: still,
+        id, kind: "stalker", x: at.x, y: at.y, radius: STALKER.radius, charge: still,
         aim: player === null ? Math.PI / 2 : Ops.atan2(player.y - at.y, player.x - at.x),
         sees: true, sealed: sealed(at),
-        captain: data.enemy.get().captain, quiet: data.enemy.get().quiet, holdsDoor: held.has(data.enemy.get().chamber), arriving: false, key: null, melee: null, laser: null
+        captain: values.enemy.captain, quiet: values.enemy.quiet, holdsDoor: held.has(values.enemy.chamber), arriving: false, key: null, melee: null, laser: null
       }
     })
-    const runners = queries.runners.each().map(({ entity, data }): EnemyView => {
-      const at = data.body.get()
+    const runners = queries.runners.rows().map(({ id, values }): EnemyView => {
+      const at = values.body
       return {
-        id: entity.id, kind: "runner", x: at.x, y: at.y, radius: RUNNER.radius, charge: 0,
+        id, kind: "runner", x: at.x, y: at.y, radius: RUNNER.radius, charge: 0,
         aim: player === null ? Math.PI / 2 : Ops.atan2(at.y - player.y, at.x - player.x),
         sees: sees(at),
         sealed: sealed(at),
-        captain: data.enemy.get().captain, quiet: data.enemy.get().quiet, holdsDoor: held.has(data.enemy.get().chamber), arriving: false, key: data.carry.get().key,
+        captain: values.enemy.captain, quiet: values.enemy.quiet, holdsDoor: held.has(values.enemy.chamber), arriving: false, key: values.carry.key,
         melee: null,
         laser: null
       }
     })
-    const melee = queries.melee.each().flatMap(({ entity, data }): Array<EnemyView> => {
-      const kind = data.enemy.get().kind
+    const melee = queries.melee.rows().flatMap(({ id, values }): Array<EnemyView> => {
+      const kind = values.enemy.kind
       if (!isMelee(kind)) return []
       const spec = MELEE[kind]
-      const at = data.body.get()
-      const blade = data.blade.get()
-      const { facing } = data.melee.get()
+      const at = values.body
+      const blade = values.blade
+      const { facing } = values.melee
       const phaseLength = { idle: 1, chase: 1, windup: spec.windup, swing: spec.swing, recover: spec.recover, } as const satisfies Record<MeleePhase, number>
       const left = blade._tag === "idle" || blade._tag === "chase" ? 0 : blade.left
       const progress = left === 0 ? 0 : Math.max(0, Math.min(1, 1 - left / phaseLength[blade._tag]))
       const guarding = spec.guard === "always"
       return [{
-        id: entity.id, kind, x: at.x, y: at.y, radius: spec.radius,
+        id, kind, x: at.x, y: at.y, radius: spec.radius,
         charge: blade._tag === "windup" ? progress : 0,
         aim: facing,
         sees: sees(at),
         sealed: sealed(at),
-        captain: data.enemy.get().captain, quiet: data.enemy.get().quiet, holdsDoor: held.has(data.enemy.get().chamber), arriving: false, key: null,
+        captain: values.enemy.captain, quiet: values.enemy.quiet, holdsDoor: held.has(values.enemy.chamber), arriving: false, key: null,
         melee: {
           phase: blade._tag, progress, locked: blade._tag === "windup" && blade.left <= spec.lock, lockShare: spec.lock / spec.windup,
           reach: spec.reach, arc: spec.arc, guardArc: spec.guardArc, guarding, shield: spec.guard === "always"
@@ -292,7 +292,7 @@ export const FightViewInspector = Game.Inspector(
       }]
     })
     const flow = machines.flow.get()
-    const standing = [...queries.shooters.each(), ...queries.melee.each(), ...queries.runners.each(), ...queries.stalkers.each()].map((m) => m.data.enemy.get())
+    const standing = [...queries.shooters.rows(), ...queries.melee.rows(), ...queries.runners.rows(), ...queries.stalkers.rows()].map((r) => r.values.enemy)
     const doors = room.doors.map((d, i): DoorView => {
       const lock = d.lock
       const waiting = lock.kind === "key" || lock.kind === "time" ? 0
@@ -318,10 +318,10 @@ export const FightViewInspector = Game.Inspector(
       return { x: p.x, y: p.y, radius: LOCKS.plate, down: plates.down[i] === true, order, door, missed: missed && lock !== undefined && lock.kind === "plates" && lock.ordered }
     })
     const hazards = (room.hazards ?? []).map((h) => ({ kind: h.kind, ...hazardAt(h, run.world) }))
-    const bombs = queries.bombs.each().map(({ entity, data }): BombView => {
-      const at = data.body.get()
-      const bomb = data.bomb.get()
-      return { id: entity.id, x: at.x, y: at.y, target: bomb._tag === "flying" ? { x: bomb.tx, y: bomb.ty } : null, fuse: bomb._tag === "lit" ? Math.max(0, Math.min(1, bomb.left / BOMB.fuse)) : 1, radius: BOMB.radius }
+    const bombs = queries.bombs.rows().map(({ id, values }): BombView => {
+      const at = values.body
+      const bomb = values.bomb
+      return { id, x: at.x, y: at.y, target: bomb._tag === "flying" ? { x: bomb.tx, y: bomb.ty } : null, fuse: bomb._tag === "lit" ? Math.max(0, Math.min(1, bomb.left / BOMB.fuse)) : 1, radius: BOMB.radius }
     })
     return {
       step: time.step,
@@ -348,10 +348,10 @@ export const FightViewInspector = Game.Inspector(
       slow: TUNING.slow,
       player,
       enemies: [...shooters, ...melee, ...runners, ...stalkers],
-      shots: queries.shots.each().map(({ entity, data }) => {
-        const at = data.body.get()
-        const shot = data.shot.get()
-        return { id: entity.id, kind: shot.kind, x: at.x, y: at.y, radius: SHOTS[shot.kind].radius, vx: shot.vx, vy: shot.vy }
+      shots: queries.shots.rows().map(({ id, values }) => {
+        const at = values.body
+        const shot = values.shot
+        return { id, kind: shot.kind, x: at.x, y: at.y, radius: SHOTS[shot.kind].radius, vx: shot.vx, vy: shot.vy }
       }),
       slashes: resources.slashes.get().map((s) => ({ born: s.born, x: s.x, y: s.y, angle: s.angle, age: Math.min(1, (time.step - s.born) / TUNING.slashSteps), blocked: s.blocked }))
     }

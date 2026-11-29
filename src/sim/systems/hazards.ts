@@ -21,13 +21,15 @@ export const HazardsSystem = Game.System(
     const run = resources.run.get()
     const hazards = roomOf(run.room).hazards ?? []
     if (hazards.length === 0) return
-    const me = queries.players.each()[0]?.data.body.get()
+    const player = queries.players.each()[0]
+    const me = player === undefined ? undefined : queries.players.data.body.get(player)
     const shapes = hazards.map((h) => hazardAt(h, run.world)).filter((s) => s.live)
     const touches = (x: number, y: number, r: number): boolean => shapes.some((s) => segmentDistance(x, y, s.ax, s.ay, s.bx, s.by) < r + HAZARD.width)
     if (me !== undefined && touches(me.x, me.y, TUNING.player.radius)) events.hit.emit({ by: "hazard" })
-    for (const { entity, data } of queries.enemies.each()) {
-      const at = data.body.get()
-      if (touches(at.x, at.y, radiusOf(data.enemy.get().kind))) commands.despawn(entity)
+    const { data } = queries.enemies
+    for (const entity of queries.enemies.each()) {
+      const at = data.body.get(entity)
+      if (touches(at.x, at.y, radiusOf(data.enemy.get(entity).kind))) commands.despawn(entity)
     }
   }
 )
