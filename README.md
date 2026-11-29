@@ -4,7 +4,9 @@
 
 A one-hit assassin game in 30 dungeon rooms. Stand still and the world stops; move and it runs as fast as you do.
 
-**[Play it at still-time.typeonce.games](https://still-time.typeonce.games)** in a browser, on phone or desktop. Made for [Slapjam AI #2](https://itch.io/jam/slapjam-ai-2) ([our entry](https://itch.io/jam/slapjam-ai-2/rate/5270540); the jam build stays [on itch.io](https://sandromaglione.itch.io/still-time)) and built on [Ritmo](https://www.npmjs.com/package/@typeonce/ritmo).
+**[Play it at still-time.typeonce.games](https://still-time.typeonce.games)** in a browser, on phone or desktop. Read about it on [its page](https://typeonce.games/still-time), and find [more games by Typeonce Games](https://typeonce.games).
+
+Made for [Slapjam AI #2](https://itch.io/jam/slapjam-ai-2) ([our entry](https://itch.io/jam/slapjam-ai-2/rate/5270540); the jam build stays [on itch.io](https://sandromaglione.itch.io/still-time)) and built on [Ritmo](https://www.npmjs.com/package/@typeonce/ritmo).
 
 ![Gameplay: a warm run, the cold freeze when the assassin stops, then the cut.](docs/jam/still-time.gif)
 
