@@ -3,7 +3,7 @@
  * (and keys for desktop) feeding the thumb source, the menus, the device's
  * saved progress (through Effect), and the fixed-step loop.
  */
-import { BrowserTickSource } from "@typeonce/ritmo-browser"
+import { BrowserTickSource, Keyboard } from "@typeonce/ritmo-browser"
 import { FixedLoop, Result } from "@typeonce/ritmo"
 import { Effect, Layer, ManagedRuntime } from "effect"
 
@@ -199,61 +199,71 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) cance
 
 // Keys, for desktop: arrows or WASD move (screen directions), space continues, R restarts, 1-9 and 0 jump to rooms 1-10,
 // [ and ] step to the previous and next room (open rooms only), Escape or M pauses (and closes the pause or room select).
-const held = new Set<string>()
-const DIRS: Record<string, readonly [number, number]> = {
-  ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0]
-}
+// Read once per frame (`readKeys`, at the top of `render`); `Keyboard.actions` leaves keys the page's buttons are using to them.
+const KEYS = {
+  pause: ["Escape", "m"],
+  up: ["ArrowUp", "w"], down: ["ArrowDown", "s"], left: ["ArrowLeft", "a"], right: ["ArrowRight", "d"],
+  continue: [" ", "Enter"],
+  restart: ["r"],
+  previous: ["["], next: ["]"],
+  room1: ["1"], room2: ["2"], room3: ["3"], room4: ["4"], room5: ["5"], room6: ["6"], room7: ["7"], room8: ["8"], room9: ["9"], room10: ["0"]
+} as const
+const keys = Keyboard.actions(window, KEYS)
+// A cutscene moves on a beat at any key but the menu's: every press, bound or not.
+const anyKey = Keyboard.presses(window)
+const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const satisfies Record<string, readonly [number, number]>
+type Dir = keyof typeof DIRS
+const DIR_NAMES = ["up", "down", "left", "right"] as const satisfies ReadonlyArray<Dir>
+const ROOM_KEYS = [["room1", 0], ["room2", 1], ["room3", 2], ["room4", 3], ["room5", 4], ["room6", 5], ["room7", 6], ["room8", 7], ["room9", 8], ["room10", 9]] as const
+/** Directions held, pressed while playing (a key pressed in a menu or a cutscene moves no one until pressed again). */
+const held = new Set<Dir>()
 const keyPush = (): void => {
   if (fight.view().room.scene) return
   let x = 0, y = 0
-  for (const k of held) {
-    const dir = DIRS[k]
-    if (dir !== undefined) { x += dir[0]; y += dir[1] }
-  }
+  for (const dir of held) { x += DIRS[dir][0]; y += DIRS[dir][1] }
   thumb.setScreenPush(x, y, x === 0 && y === 0 ? 0 : 1)
 }
-window.addEventListener("keydown", (e) => {
-  // Typing in the sign-up is typing, not playing: Escape leaves the field, Enter submits it, every other key stays in it.
-  if (signup.owns(e.target)) {
-    if (e.key === "Escape") {
-      signup.leave()
-      e.preventDefault()
-    }
-    return
+const readKeys = (): void => {
+  const { actions } = keys.snapshot()
+  const presses = anyKey.snapshot()
+  const released = (): void => {
+    let changed = false
+    for (const dir of DIR_NAMES) if (actions[dir].released && held.delete(dir)) changed = true
+    if (changed) keyPush()
   }
-  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
-  if (e.repeat) return
+  // Typing in the sign-up is typing, not playing: Enter submits it, and Escape leaves it (its own listener, in
+  // `signup.ts`); no key there plays, its buttons included.
+  if (signup.owns(document.activeElement)) return released()
   // Escape or M pauses, and closes the pause or the room select (the title stays until you pick Play).
-  if (key === "Escape" || key === "m") {
+  if (actions.pause.pressed) {
     if (menu.current === "pause" || menu.current === "rooms") menu.close()
     else if (!menu.isOpen) menu.show("pause", fight.view())
-    e.preventDefault()
-    return
   }
-  if (menu.isOpen) return
+  if (menu.isOpen) return released()
   // A cutscene plays itself: any key but the menu's moves it on a beat (S skips it).
   if (fight.view().room.scene) {
-    if (key === "s") scene.skip()
-    else scene.advance()
-    e.preventDefault()
-    return
+    for (const press of presses) {
+      const key = press.key.length === 1 ? press.key.toLowerCase() : press.key
+      if (key === "Escape" || key === "m") continue
+      if (key === "s") scene.skip()
+      else scene.advance()
+    }
+    return released()
   }
-  if (DIRS[key] !== undefined) {
-    held.add(key)
+  for (const dir of DIR_NAMES) {
+    if (!actions[dir].pressed) continue
+    held.add(dir)
     usingKeys = true
     if (fight.view().flow !== "playing") thumb.tap()
     else keyPush()
-  } else if (key === " " || key === "Enter") thumb.tap()
-  else if (key === "r") fight.send({ kind: "restart" })
-  else if (/^[0-9]$/.test(key)) fight.send({ kind: "goToRoom", room: key === "0" ? 9 : Number(key) - 1 })
-  else if (key === "[" || key === "]") fight.send({ kind: "goToRoom", room: fight.view().room.index + (key === "]" ? 1 : -1) })
-  else return
-  e.preventDefault()
-})
-window.addEventListener("keyup", (e) => {
-  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
-  if (held.delete(key)) keyPush()
-})
+  }
+  if (actions.continue.pressed) thumb.tap()
+  if (actions.restart.pressed) fight.send({ kind: "restart" })
+  for (const [name, room] of ROOM_KEYS) if (actions[name].pressed) fight.send({ kind: "goToRoom", room })
+  if (actions.previous.pressed) fight.send({ kind: "goToRoom", room: fight.view().room.index - 1 })
+  if (actions.next.pressed) fight.send({ kind: "goToRoom", room: fight.view().room.index + 1 })
+  released()
+}
 
 // The canvas holds the scene at its native pixel size (about 240 px across) and CSS enlarges it by a whole
 // number of device pixels, pixelated: the browser's compositor does the upscale instead of a full-screen copy each frame.
@@ -472,6 +482,7 @@ FixedLoop.start({
   render: (frame) => {
     // Alive: the crash fallback (in index.html) only shows when frames stop.
     window.stillTimeFrame = performance.now()
+    readKeys()
     const view = fight.view()
     presentation.advance(frame.elapsedSeconds)
     audio.advance(frame.elapsedSeconds, menu.current, view)
@@ -496,8 +507,7 @@ FixedLoop.start({
     else if (view.flow === "playing") camera.follow(view, frame.elapsedSeconds)
     const k = 1 / cssPerPixel
     const pixelStick = stick === null ? null : { ox: stick.ox * k, oy: stick.oy * k, x: stick.x * k, y: stick.y * k, reach: stick.reach * k }
-    const dirs = [...held].filter((key) => DIRS[key] !== undefined)
-    const guideInput = { stick: pixelStick, keys: usingKeys, down: usingKeys ? dirs.length > 0 : stick !== null && !consumed }
+    const guideInput = { stick: pixelStick, keys: usingKeys, down: usingKeys ? held.size > 0 : stick !== null && !consumed }
     guide.update(menu.isOpen ? 0 : frame.elapsedSeconds, view, guideInput)
     // A clear: once you have vanished from the room and a beat has passed, your run, replayed at full speed behind the
     // clear card, fading in from dark.
