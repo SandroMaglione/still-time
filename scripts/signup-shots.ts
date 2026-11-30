@@ -151,7 +151,9 @@ const pictureGaps = async (page: Page, png: Buffer) => page.evaluate(async (data
   return { dpr, roomsToLine: (grooveTop - dropEnd) / dpr, lineToField: (fieldTop - grooveEnd) / dpr, rowToEdge: (shadeTop - sendDropEnd) / dpr, colours: { atField: px(x, fieldTop), atShade: px(xs, shadeTop) }, cardBottomCss: card.bottom, shadeTopCss: shadeTop / dpr }
 }, png.toString("base64"))
 
-const state = (page: Page) => page.evaluate(() => {
+// Two frames first: the game reads its keys once per frame (`Keyboard.actions`, at the top of `render`).
+const state = (page: Page) => page.evaluate(async () => {
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
   const fight = (window as unknown as { stillTimeFight: Fight }).stillTimeFight
   const form = document.getElementById("signup")!
   return { flow: fight.view().flow, room: fight.view().room.index, menu: document.body.classList.contains("menu-open"), signup: form.hidden ? "hidden" : form.className, focused: document.activeElement?.getAttribute("name") ?? document.activeElement?.tagName }

@@ -150,10 +150,12 @@ export const LocksSystem = Game.System(
     }
   },
   ({ queries, resources }) => {
-    const me = queries.players.each()[0]?.data.body.get()
-    if (me === undefined) return
+    const player = queries.players.each()[0]
+    if (player === undefined) return
+    const me = queries.players.data.body.get(player)
     const room = roomOf(resources.run.get().room)
-    const runners = queries.runners.each().map((m) => ({ key: m.data.carry.get().key, at: m.data.body.get() }))
+    const runnerData = queries.runners.data
+    const runners = queries.runners.each().map((e) => ({ key: runnerData.carry.get(e).key, at: runnerData.body.get(e) }))
     let changed = false
     let keys = resources.keys.get().map((k): Key => {
       if (k.state === "carried") {
@@ -185,7 +187,7 @@ export const LocksSystem = Game.System(
       }
     }
     if (standing !== plates.on || down !== plates.down || missed !== plates.missed) resources.plates.set({ down, on: standing, missed })
-    const enemies = queries.enemies.each().map((m) => m.data.enemy.get())
+    const enemies = queries.enemies.each().map((e) => queries.enemies.data.enemy.get(e))
     const open = resources.doors.get()
     const met = (lock: Lock, door: Pillar): boolean => {
       switch (lock.kind) {
@@ -243,7 +245,8 @@ export const OutcomeSystem = Game.System(
       nextMachines.flow.set({ _tag: "Dead", retryAt: Clock.deadline(time, Clock.durationOfSteps(STEP, TUNING.deadLockSteps)), by: hit.by })
       return
     }
-    const me = queries.players.each()[0]?.data.body.get()
+    const player = queries.players.each()[0]
+    const me = player === undefined ? undefined : queries.players.data.body.get(player)
     const goal = room.goal
     const done = goal.kind === "clear" ? queries.enemies.each().length === 0
       : me !== undefined && me.x >= goal.x && me.x <= goal.x + goal.w && me.y >= goal.y && me.y <= goal.y + goal.h

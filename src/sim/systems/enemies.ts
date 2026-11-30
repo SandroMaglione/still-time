@@ -38,41 +38,44 @@ export const ShootersSystem = Game.System(
     commands: Game.System.commands(Game.System.spawns(Body, Shot, Bomb))
   },
   ({ queries, resources, commands }) => {
-    const me = queries.players.each()[0]?.data.body.get()
-    if (me === undefined) return
+    const player = queries.players.each()[0]
+    if (player === undefined) return
+    const me = queries.players.data.body.get(player)
     // Your walk (real m/s) and the world's speed: a grenadier leads you by them.
-    const vel = queries.players.each()[0]?.data.player.get()
+    const vel = queries.players.data.player.get(player)
     const pace = resources.pace.get().scale
     const room = roomOf(resources.run.get().room)
     const walls = wallsOf(room, resources.doors.get(), resources.wear.get())
     const eye = sightWalls(walls)
     const dt = worldDt(resources.time.get(), resources.pace.get())
     // Everyone's place at the start of the step, to keep lines of fire clear of allies.
+    const shooters = queries.shooters.data, melee = queries.melee.data, runners = queries.runners.data, stalkers = queries.stalkers.data
     const allies = [
-      ...queries.shooters.each().map((m) => ({ id: m.entity.id, at: m.data.body.get(), radius: radiusOf(m.data.enemy.get().kind) })),
-      ...queries.melee.each().map((m) => ({ id: m.entity.id, at: m.data.body.get(), radius: radiusOf(m.data.enemy.get().kind) })),
-      ...queries.runners.each().map((m) => ({ id: m.entity.id, at: m.data.body.get(), radius: RUNNER.radius })),
-      ...queries.stalkers.each().map((m) => ({ id: m.entity.id, at: m.data.body.get(), radius: STALKER.radius }))
+      ...queries.shooters.each().map((e) => ({ id: e.id, at: shooters.body.get(e), radius: radiusOf(shooters.enemy.get(e).kind) })),
+      ...queries.melee.each().map((e) => ({ id: e.id, at: melee.body.get(e), radius: radiusOf(melee.enemy.get(e).kind) })),
+      ...queries.runners.each().map((e) => ({ id: e.id, at: runners.body.get(e), radius: RUNNER.radius })),
+      ...queries.stalkers.each().map((e) => ({ id: e.id, at: stalkers.body.get(e), radius: STALKER.radius }))
     ]
-    for (const { entity, data } of queries.shooters.each()) {
-      const kind = data.enemy.get().kind
+    const data = shooters
+    for (const entity of queries.shooters.each()) {
+      const kind = data.enemy.get(entity).kind
       // A quiet shooter never aims, moves or fires: a target, not a threat.
-      if (!isShooter(kind) || data.enemy.get().quiet) continue
+      if (!isShooter(kind) || data.enemy.get(entity).quiet) continue
       const spec = SHOOTERS[kind]
       // A bomb is lobbed over allies (whoever its blast takes); every other shot keeps its line clear of them.
       const fires = spec.shot
       const shot = fires === "bomb" ? null : SHOTS[fires]
-      const at = data.body.get()
-      const post = data.post.get()
+      const at = data.body.get(entity)
+      const post = data.post.get(entity)
       // Still walking in: straight to its post, nothing else (its reload waits).
       if (post.arriving) {
         const dx = post.hx - at.x, dy = post.hy - at.y, d = Ops.hypot(dx, dy), step = SHOOTER_MOVE.enter * dt
-        if (d <= step) { data.body.set({ x: post.hx, y: post.hy }); data.post.set({ ...post, arriving: false }) }
-        else data.body.set({ x: at.x + (dx / d) * step, y: at.y + (dy / d) * step })
+        if (d <= step) { data.body.set(entity, { x: post.hx, y: post.hy }); data.post.set(entity, { ...post, arriving: false }) }
+        else data.body.set(entity, { x: at.x + (dx / d) * step, y: at.y + (dy / d) * step })
         continue
       }
       const sees = canSee(at.x, at.y, me.x, me.y, spec.sight, eye)
-      const reload = data.reload.get()
+      const reload = data.reload.get(entity)
       // A scoped shooter's aim stops following you for the last `lock` of its charge.
       // (A blind shooter does not aim: its ring turns by itself, see below.)
       const aim = spec.blind || (spec.scoped && reload.left <= spec.lock) ? reload.aim : Ops.atan2(me.y - at.y, me.x - at.x)
@@ -99,8 +102,8 @@ export const ShootersSystem = Game.System(
         to = at
         if (blocked) strafe = strafe === 1 ? -1 : 1
       } else if (blocked && Ops.hypot(to.x - at.x, to.y - at.y) < stepLen * 0.3) strafe = strafe === 1 ? -1 : 1
-      if (to !== at) data.body.set(to)
-      data.post.set({ hx: post.hx, hy: post.hy, seen, strafe, arriving: false })
+      if (to !== at) data.body.set(entity, to)
+      data.post.set(entity, { hx: post.hx, hy: post.hy, seen, strafe, arriving: false })
       // Reload runs always; a shot needs sight and a clear line, and a short reaction after you step out of cover.
       // A scoped shooter charges only while it sees you with a clear line (an ally in the way holds it): losing sight of you starts it over.
       // A blind shooter fires on its clock alone, and a real-time clock does not stop with the world.
@@ -110,12 +113,12 @@ export const ShootersSystem = Game.System(
         : spec.scoped ? (sees ? reload.left : spec.period)
         : Math.max(TUNING.reaction, counted)
       if (left > 0) {
-        data.reload.set({ left, aim })
+        data.reload.set(entity, { left, aim })
         continue
       }
       // A blind shooter's ring turns half a step each burst: bursts you wait through fill each other's gaps.
       const gap = spec.spread.length > 1 ? (Math.PI * 2) / spec.spread.length / 2 : 0
-      data.reload.set({ left: left + spec.period, aim: spec.blind ? aim + gap : aim })
+      data.reload.set(entity, { left: left + spec.period, aim: spec.blind ? aim + gap : aim })
       if (fires === "bomb" || shot === null) {
         // Where you will be when it goes off: your heading, walked on through its flight and half its fuse (in world
         // time, which runs as you walk: any walk covers about your top speed per world second), `BOMB.lead` at most;
@@ -148,25 +151,28 @@ export const MeleeSystem = Game.System(
     events: { hit: Game.System.writeEvent(PlayerHit) }
   },
   ({ queries, resources, events }) => {
-    const me = queries.players.each()[0]?.data.body.get()
-    if (me === undefined) return
+    const player = queries.players.each()[0]
+    if (player === undefined) return
+    const me = queries.players.data.body.get(player)
     const room = roomOf(resources.run.get().room)
     const walls = wallsOf(room, resources.doors.get(), resources.wear.get())
     const dt = worldDt(resources.time.get(), resources.pace.get())
     const r = TUNING.player.radius
+    const shooters = queries.shooters.data, melee = queries.melee.data, runners = queries.runners.data, stalkers = queries.stalkers.data
     const allies = [
-      ...queries.shooters.each().map((m) => ({ id: m.entity.id, at: m.data.body.get(), radius: radiusOf(m.data.enemy.get().kind) })),
-      ...queries.melee.each().map((m) => ({ id: m.entity.id, at: m.data.body.get(), radius: radiusOf(m.data.enemy.get().kind) })),
-      ...queries.runners.each().map((m) => ({ id: m.entity.id, at: m.data.body.get(), radius: RUNNER.radius })),
-      ...queries.stalkers.each().map((m) => ({ id: m.entity.id, at: m.data.body.get(), radius: STALKER.radius }))
+      ...queries.shooters.each().map((e) => ({ id: e.id, at: shooters.body.get(e), radius: radiusOf(shooters.enemy.get(e).kind) })),
+      ...queries.melee.each().map((e) => ({ id: e.id, at: melee.body.get(e), radius: radiusOf(melee.enemy.get(e).kind) })),
+      ...queries.runners.each().map((e) => ({ id: e.id, at: runners.body.get(e), radius: RUNNER.radius })),
+      ...queries.stalkers.each().map((e) => ({ id: e.id, at: stalkers.body.get(e), radius: STALKER.radius }))
     ]
-    for (const { entity, data } of queries.melee.each()) {
-      const kind = data.enemy.get().kind
+    const data = melee
+    for (const entity of queries.melee.each()) {
+      const kind = data.enemy.get(entity).kind
       if (!isMelee(kind)) continue
       const spec = MELEE[kind]
-      const at = data.body.get()
-      const { facing, pace } = data.melee.get()
-      const blade = data.blade.get()
+      const at = data.body.get(entity)
+      const { facing, pace } = data.melee.get(entity)
+      const blade = data.blade.get(entity)
       const toYou = Ops.atan2(me.y - at.y, me.x - at.x)
       const dist = Ops.hypot(me.x - at.x, me.y - at.y)
       const sees = canSee(at.x, at.y, me.x, me.y, TUNING.sight, walls)
@@ -175,8 +181,8 @@ export const MeleeSystem = Game.System(
         case "chase": {
           if (blade._tag === "idle" && !sees) break
           if (sees && dist <= spec.trigger) {
-            if (blade._tag === "idle") data.blade.transition({ from: "idle", to: "windup", data: { left: spec.windup } })
-            else data.blade.transition({ from: "chase", to: "windup", data: { left: spec.windup } })
+            if (blade._tag === "idle") data.blade.transition(entity, { from: "idle", to: "windup", data: { left: spec.windup } })
+            else data.blade.transition(entity, { from: "chase", to: "windup", data: { left: spec.windup } })
             break
           }
           const target = sees ? { x: me.x, y: me.y } : blade._tag === "chase" ? { x: blade.x, y: blade.y } : at
@@ -201,27 +207,27 @@ export const MeleeSystem = Game.System(
           }
           const ml = Ops.hypot(mx, my) || 1
           const step = Ops.hypot(target.x - at.x, target.y - at.y) > 0.3 ? spec.speed * pace * dt : 0
-          data.body.set(settle(at.x + (mx / ml) * step, at.y + (my / ml) * step, spec.radius, room.w, room.h, walls))
-          data.melee.set({ facing: turnToward(facing, want, spec.turn * dt), pace })
-          if (blade._tag === "idle") data.blade.transition({ from: "idle", to: "chase", data: target })
-          else data.blade.update({ state: "chase", data: () => target })
+          data.body.set(entity, settle(at.x + (mx / ml) * step, at.y + (my / ml) * step, spec.radius, room.w, room.h, walls))
+          data.melee.set(entity, { facing: turnToward(facing, want, spec.turn * dt), pace })
+          if (blade._tag === "idle") data.blade.transition(entity, { from: "idle", to: "chase", data: target })
+          else data.blade.update(entity, { state: "chase", data: () => target })
           break
         }
         case "windup": {
           // Tracks you and steps in until the last `lock` seconds, then commits to its facing.
           const tracking = blade.left > spec.lock
           if (tracking) {
-            data.melee.set({ facing: turnToward(facing, toYou, spec.turn * dt), pace })
+            data.melee.set(entity, { facing: turnToward(facing, toYou, spec.turn * dt), pace })
             if (dist > spec.close) {
               const step = Math.min(dist - spec.close, spec.speed * spec.step * dt)
-              data.body.set(settle(at.x + Ops.cos(toYou) * step, at.y + Ops.sin(toYou) * step, spec.radius, room.w, room.h, walls))
+              data.body.set(entity, settle(at.x + Ops.cos(toYou) * step, at.y + Ops.sin(toYou) * step, spec.radius, room.w, room.h, walls))
             }
           }
           // oxlint-disable-next-line ritmo/no-float-timers -- world time, scaled by the slow motion
           const left = blade.left - dt
-          if (left > 0) data.blade.update({ state: "windup", data: () => ({ left }) })
+          if (left > 0) data.blade.update(entity, { state: "windup", data: () => ({ left }) })
           else {
-            data.blade.transition({ from: "windup", to: "swing", data: { left: spec.swing } })
+            data.blade.transition(entity, { from: "windup", to: "swing", data: { left: spec.swing } })
             // The strike lands the step it starts: a rush that would reach your cut this step meets the blade first.
             if (dist <= spec.reach + r && Math.abs(angleDiff(toYou, facing)) <= spec.arc) events.hit.emit({ by: "swing" })
           }
@@ -231,15 +237,15 @@ export const MeleeSystem = Game.System(
           if (dist <= spec.reach + r && Math.abs(angleDiff(toYou, facing)) <= spec.arc) events.hit.emit({ by: "swing" })
           // oxlint-disable-next-line ritmo/no-float-timers -- world time, scaled by the slow motion
           const left = blade.left - dt
-          if (left > 0) data.blade.update({ state: "swing", data: () => ({ left }) })
-          else data.blade.transition({ from: "swing", to: "recover", data: { left: spec.recover } })
+          if (left > 0) data.blade.update(entity, { state: "swing", data: () => ({ left }) })
+          else data.blade.transition(entity, { from: "swing", to: "recover", data: { left: spec.recover } })
           break
         }
         case "recover": {
           // oxlint-disable-next-line ritmo/no-float-timers -- world time, scaled by the slow motion
           const left = blade.left - dt
-          if (left > 0) data.blade.update({ state: "recover", data: () => ({ left }) })
-          else data.blade.transition({ from: "recover", to: "chase", data: { x: me.x, y: me.y } })
+          if (left > 0) data.blade.update(entity, { state: "recover", data: () => ({ left }) })
+          else data.blade.transition(entity, { from: "recover", to: "chase", data: { x: me.x, y: me.y } })
           break
         }
       }
@@ -262,8 +268,9 @@ export const RunnersSystem = Game.System(
     resources: fightResources
   },
   ({ queries, resources }) => {
-    const me = queries.players.each()[0]?.data.body.get()
-    if (me === undefined) return
+    const player = queries.players.each()[0]
+    if (player === undefined) return
+    const me = queries.players.data.body.get(player)
     const room = roomOf(resources.run.get().room)
     const walls = wallsOf(room, resources.doors.get(), resources.wear.get())
     const step = RUNNER.speed * worldDt(resources.time.get(), resources.pace.get())
@@ -271,8 +278,9 @@ export const RunnersSystem = Game.System(
     /** How much open floor round a point: its distance to the nearest wall or cover, up to `RUNNER.open`. */
     const open = (x: number, y: number): number =>
       Math.min(RUNNER.open, x, room.w - x, y, room.h - y, ...walls.map((p) => distanceTo(x, y, p)))
-    for (const { entity, data } of queries.runners.each()) {
-      const at = data.body.get()
+    const { data } = queries.runners
+    for (const entity of queries.runners.each()) {
+      const at = data.body.get(entity)
       if (!canSee(at.x, at.y, me.x, me.y, TUNING.sight, walls)) continue
       const away = Ops.atan2(at.y - me.y, at.x - me.x)
       const side = Ops.sin(world * RUNNER.sway + entity.id) >= 0 ? 1 : -1
@@ -292,7 +300,7 @@ export const RunnersSystem = Game.System(
           + 0.6 * side * Ops.sin(angleDiff(a, away))
         if (s > score) { score = s; best = a }
       }
-      data.body.set(settle(at.x + Ops.cos(best) * step, at.y + Ops.sin(best) * step, RUNNER.radius, room.w, room.h, walls))
+      data.body.set(entity, settle(at.x + Ops.cos(best) * step, at.y + Ops.sin(best) * step, RUNNER.radius, room.w, room.h, walls))
     }
   }
 )
@@ -311,14 +319,16 @@ export const StalkersSystem = Game.System(
     events: { hit: Game.System.writeEvent(PlayerHit) }
   },
   ({ queries, resources, events }) => {
-    const me = queries.players.each()[0]?.data.body.get()
-    if (me === undefined) return
+    const player = queries.players.each()[0]
+    if (player === undefined) return
+    const me = queries.players.data.body.get(player)
     const room = roomOf(resources.run.get().room)
     const walls = wallsOf(room, resources.doors.get(), resources.wear.get())
     const still = 1 - Math.max(0, Math.min(1, (resources.pace.get().scale - TUNING.slow) / (1 - TUNING.slow)))
     const step = STALKER.speed * still * resources.time.get().dt
-    for (const { data } of queries.stalkers.each()) {
-      const at = data.body.get()
+    const { data } = queries.stalkers
+    for (const entity of queries.stalkers.each()) {
+      const at = data.body.get(entity)
       const d = Ops.hypot(me.x - at.x, me.y - at.y)
       if (still >= STALKER.wakes && d <= STALKER.reach) { events.hit.emit({ by: "touch" }); continue }
       if (step === 0 || d === 0) continue
@@ -335,7 +345,7 @@ export const StalkersSystem = Game.System(
         const s = Ops.hypot(me.x - land.x, me.y - land.y) - (clearLine(land.x, land.y, me.x, me.y, walls) ? STALKER.look * 2 : 0)
         if (s < score - 1e-6) { score = s; best = a }
       }
-      data.body.set(settle(at.x + Ops.cos(best) * move, at.y + Ops.sin(best) * move, STALKER.radius, room.w, room.h, walls))
+      data.body.set(entity, settle(at.x + Ops.cos(best) * move, at.y + Ops.sin(best) * move, STALKER.radius, room.w, room.h, walls))
     }
   }
 )
@@ -351,25 +361,28 @@ export const CrowdSystem = Game.System(
   ({ queries, resources }) => {
     const room = roomOf(resources.run.get().room)
     const walls = wallsOf(room, resources.doors.get(), resources.wear.get())
+    // Each body's place, read and written through its own query (each query's slots take only its own entities).
+    const shooters = queries.shooters.data, melee = queries.melee.data, runners = queries.runners.data, stalkers = queries.stalkers.data
+    type Place = { readonly x: number; readonly y: number }
     const bodies = [
-      ...queries.shooters.each().map((m) => ({ cell: m.data.body, radius: radiusOf(m.data.enemy.get().kind), give: GIVE[m.data.enemy.get().kind] })),
-      ...queries.melee.each().map((m) => ({ cell: m.data.body, radius: radiusOf(m.data.enemy.get().kind), give: GIVE[m.data.enemy.get().kind] })),
-      ...queries.runners.each().map((m) => ({ cell: m.data.body, radius: RUNNER.radius, give: GIVE.runner })),
-      ...queries.stalkers.each().map((m) => ({ cell: m.data.body, radius: STALKER.radius, give: GIVE.stalker }))
+      ...queries.shooters.each().map((e) => ({ get: () => shooters.body.get(e), set: (to: Place) => shooters.body.set(e, to), radius: radiusOf(shooters.enemy.get(e).kind), give: GIVE[shooters.enemy.get(e).kind] })),
+      ...queries.melee.each().map((e) => ({ get: () => melee.body.get(e), set: (to: Place) => melee.body.set(e, to), radius: radiusOf(melee.enemy.get(e).kind), give: GIVE[melee.enemy.get(e).kind] })),
+      ...queries.runners.each().map((e) => ({ get: () => runners.body.get(e), set: (to: Place) => runners.body.set(e, to), radius: RUNNER.radius, give: GIVE.runner })),
+      ...queries.stalkers.each().map((e) => ({ get: () => stalkers.body.get(e), set: (to: Place) => stalkers.body.set(e, to), radius: STALKER.radius, give: GIVE.stalker }))
     ]
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < bodies.length; i++) {
         for (let j = i + 1; j < bodies.length; j++) {
           const a = bodies[i], b = bodies[j]
           if (a === undefined || b === undefined) continue
-          const pa = a.cell.get(), pb = b.cell.get()
+          const pa = a.get(), pb = b.get()
           const d = Ops.hypot(pb.x - pa.x, pb.y - pa.y)
           const overlap = a.radius + b.radius - d
           if (overlap <= 0) continue
           const nx = d === 0 ? 1 : (pb.x - pa.x) / d, ny = d === 0 ? 0 : (pb.y - pa.y) / d
           const share = a.give / (a.give + b.give)
-          a.cell.set(settle(pa.x - nx * overlap * share, pa.y - ny * overlap * share, a.radius, room.w, room.h, walls))
-          b.cell.set(settle(pb.x + nx * overlap * (1 - share), pb.y + ny * overlap * (1 - share), b.radius, room.w, room.h, walls))
+          a.set(settle(pa.x - nx * overlap * share, pa.y - ny * overlap * share, a.radius, room.w, room.h, walls))
+          b.set(settle(pb.x + nx * overlap * (1 - share), pb.y + ny * overlap * (1 - share), b.radius, room.w, room.h, walls))
         }
       }
     }

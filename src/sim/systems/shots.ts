@@ -24,8 +24,9 @@ export const ShotsSystem = Game.System(
     commands: Game.System.commands(Game.System.despawns(Shot, Enemy))
   },
   ({ queries, resources, events, commands }) => {
-    const me = queries.players.each()[0]?.data.body.get()
-    if (me === undefined) return
+    const player = queries.players.each()[0]
+    if (player === undefined) return
+    const me = queries.players.data.body.get(player)
     const room = roomOf(resources.run.get().room)
     const wear = [...resources.wear.get()]
     const walls = wallsOf(room, resources.doors.get(), wear)
@@ -33,19 +34,21 @@ export const ShotsSystem = Game.System(
     const time = resources.time.get()
     const dt = time.dt * resources.pace.get().scale
     // Each target: where it stands, and what a shot from angle `from` does to it. A plain enemy falls; a guarded front stops it.
+    const plain = queries.plain.data
+    const melee = queries.melee.data
     const targets = [
-      ...queries.plain.each().map((m) => ({
-        id: m.entity.id, at: m.data.body.get(), radius: radiusOf(m.data.enemy.get().kind),
-        struck: (): BlowResult => { commands.despawn(m.entity); return "down" }
+      ...queries.plain.each().map((e) => ({
+        id: e.id, at: plain.body.get(e), radius: radiusOf(plain.enemy.get(e).kind),
+        struck: (): BlowResult => { commands.despawn(e); return "down" }
       })),
-      ...queries.melee.each().flatMap((m) => {
-        const kind = m.data.enemy.get().kind
+      ...queries.melee.each().flatMap((e) => {
+        const kind = melee.enemy.get(e).kind
         if (!isMelee(kind)) return []
         return [{
-          id: m.entity.id, at: m.data.body.get(), radius: radiusOf(kind),
+          id: e.id, at: melee.body.get(e), radius: radiusOf(kind),
           struck: (from: number): BlowResult => {
-            const result = blow(kind, m.data.melee.get().facing, from)
-            if (result === "down") commands.despawn(m.entity)
+            const result = blow(kind, melee.melee.get(e).facing, from)
+            if (result === "down") commands.despawn(e)
             return result
           }
         }]
@@ -54,9 +57,10 @@ export const ShotsSystem = Game.System(
     const downed = new Set<number>()
     const marks: Array<{ x: number; y: number; angle: number; born: number; blocked: boolean }> = []
     let hit = false
-    for (const { entity, data } of queries.shots.each()) {
-      const s = data.shot.get()
-      const at = data.body.get()
+    const { data } = queries.shots
+    for (const entity of queries.shots.each()) {
+      const s = data.shot.get(entity)
+      const at = data.body.get(entity)
       const nx = at.x + s.vx * dt, ny = at.y + s.vy * dt
       const sr = SHOTS[s.kind].radius
       if (nx < 0 || ny < 0 || nx > room.w || ny > room.h || insidePillar(nx, ny, sr, walls)) {
@@ -67,7 +71,7 @@ export const ShotsSystem = Game.System(
         if (crate !== -1 && hits !== undefined && hits !== null) { wear[crate] = hits - 1; worn = true }
         continue
       }
-      data.body.set({ x: nx, y: ny })
+      data.body.set(entity, { x: nx, y: ny })
       if (Ops.hypot(nx - me.x, ny - me.y) < TUNING.player.radius + sr) hit = true
       const victim = targets.find((t) => !downed.has(t.id) && Ops.hypot(nx - t.at.x, ny - t.at.y) < t.radius + sr)
       if (victim === undefined) continue

@@ -20,7 +20,7 @@ const bodies = {
 }
 
 export const EnemiesDoNotOverlap = Invariant.fromInspector(Game.Inspector("Slap/EnemiesDoNotOverlap", { queries: bodies }, ({ queries }) => {
-  const all = queries.enemies.each().map((m) => ({ at: m.data.body.get(), r: radiusOf(m.data.enemy.get().kind) }))
+  const all = queries.enemies.rows().map(({ values }) => ({ at: values.body, r: radiusOf(values.enemy.kind) }))
   for (let i = 0; i < all.length; i++) {
     for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j]
@@ -37,15 +37,15 @@ export const PlayerStaysOnTheFloor = Invariant.fromInspector(Game.Inspector("Sla
   resources: { run: Game.System.readResource(Run), doors: Game.System.readResource(Doors), wear: Game.System.readResource(Wear) }
 }, ({ queries, resources }) => {
   const room = ROOMS[resources.run.get().room]
-  const me = queries.players.each()[0]?.data.body.get()
+  const me = queries.players.rows()[0]?.values.body
   if (room === undefined || me === undefined) return undefined
   const r = TUNING.player.radius
   if (me.x < r - SLACK || me.y < r - SLACK || me.x > room.w - r + SLACK || me.y > room.h - r + SLACK) return `player outside the room at ${me.x.toFixed(2)},${me.y.toFixed(2)}`
   if (wallsOf(room, resources.doors.get(), resources.wear.get()).some((p) => pushOut(me.x, me.y, r - SLACK, p) !== null)) return `player inside a wall or shut door at ${me.x.toFixed(2)},${me.y.toFixed(2)}`
-  for (const { data } of queries.enemies.each()) {
-    const at = data.body.get()
-    const overlap = r + radiusOf(data.enemy.get().kind) - Ops.hypot(me.x - at.x, me.y - at.y)
-    if (overlap > SLACK) return `player overlaps a ${data.enemy.get().kind} by ${overlap.toFixed(2)} m`
+  for (const { values } of queries.enemies.rows()) {
+    const at = values.body
+    const overlap = r + radiusOf(values.enemy.kind) - Ops.hypot(me.x - at.x, me.y - at.y)
+    if (overlap > SLACK) return `player overlaps a ${values.enemy.kind} by ${overlap.toFixed(2)} m`
   }
   return undefined
 }))
@@ -58,9 +58,9 @@ export const EnemiesStayOnTheFloor = Invariant.fromInspector(Game.Inspector("Sla
   const room = ROOMS[resources.run.get().room]
   if (room === undefined) return undefined
   const walls = wallsOf(room, resources.doors.get(), resources.wear.get())
-  for (const { data } of queries.enemies.each()) {
-    const at = data.body.get()
-    const { kind } = data.enemy.get()
+  for (const { values } of queries.enemies.rows()) {
+    const at = values.body
+    const { kind } = values.enemy
     const r = radiusOf(kind)
     if (at.x < r - SLACK || at.y < r - SLACK || at.x > room.w - r + SLACK || at.y > room.h - r + SLACK) return `${kind} outside the room at ${at.x.toFixed(2)},${at.y.toFixed(2)}`
     if (walls.some((p) => pushOut(at.x, at.y, r - SLACK, p) !== null)) return `${kind} inside a wall or shut door at ${at.x.toFixed(2)},${at.y.toFixed(2)}`

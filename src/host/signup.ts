@@ -155,6 +155,13 @@ export class Signup {
       // Its space stays until the card goes, so nothing on the card moves.
       form.classList.add("is-closed")
     })
+    // Escape leaves the field or button (on a phone, closes the keyboard). Handled here, so the game's keys
+    // (`Keyboard.actions` in main.ts) leave it alone and it does not also open the pause.
+    form.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return
+      this.leave()
+      event.preventDefault()
+    })
     form.addEventListener("submit", (event) => {
       event.preventDefault()
       void this.send()
