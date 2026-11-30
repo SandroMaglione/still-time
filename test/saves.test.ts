@@ -75,11 +75,16 @@ for (const saved of saves.fights) {
     const restored = fight.runtime.restore(saved.snapshot)
     assert.ok(restored.ok, `restore failed: ${JSON.stringify(restored.ok ? null : restored.error)}`)
     assert.deepEqual(dynamic(fight.view()), saved.view)
-    // The world saved again holds what was loaded: every entity, value, scope and machine state.
+    // The world saved again holds what was loaded: every entity, value, scope and machine state. Ritmo 0.28 adds two
+    // fields a 0.19.1 save does not have: the pinned schema stamp, and the queued next states (none, after a load
+    // of a save that has none).
     const again = fight.runtime.snapshot()
     assert.ok(again.ok)
-    const { version: _v, gameVersion: _g, ...world } = again.value
-    const { version: _sv, gameVersion: _sg, ...savedWorld } = saved.snapshot as typeof again.value
+    const { version, gameVersion, schema, nextStates, ...world } = again.value
+    assert.match(schema ?? "", /^[0-9a-f]{16}$/)
+    assert.deepEqual(nextStates, {})
+    const { version: savedVersion, gameVersion: savedGameVersion, ...savedWorld } = saved.snapshot as Record<string, unknown>
+    assert.deepEqual([version, gameVersion], [savedVersion, savedGameVersion])
     assert.deepEqual(world, savedWorld)
     for (let i = 0; i < thumbs.length; i++) fight.tick()
     assert.deepEqual(dynamic(fight.view()), saved.viewAfter)
