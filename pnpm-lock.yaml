@@ -12,24 +12,24 @@ importers:
         specifier: 4.0.4
         version: 4.0.4(effect@4.0.4)
       '@typeonce/ritmo':
-        specifier: 0.19.1
-        version: 0.19.1(typescript@7.0.2)
+        specifier: 0.28.0
+        version: 0.28.0(typescript@7.0.2)
       '@typeonce/ritmo-browser':
-        specifier: 0.19.1
-        version: 0.19.1(typescript@7.0.2)
+        specifier: 0.28.0
+        version: 0.28.0(typescript@7.0.2)
       effect:
         specifier: 4.0.4
         version: 4.0.4
     devDependencies:
       '@typeonce/oxlint-plugin-ritmo':
-        specifier: 0.19.1
-        version: 0.19.1(oxlint@1.90.0)
+        specifier: 0.28.0
+        version: 0.28.0(oxlint@1.90.0)
       '@typeonce/ritmo-devtools':
-        specifier: 0.19.1
-        version: 0.19.1(oxlint@1.90.0)(playwright@1.64.0)(rolldown@1.2.16)(typescript@7.0.2)(vite@8.3.1(@types/node@25.5.0))
+        specifier: 0.28.0
+        version: 0.28.0(oxlint@1.90.0)(playwright@1.64.0)(rolldown@1.2.16)(typescript@7.0.2)(vite@8.3.1(@types/node@25.5.0))
       '@typeonce/ritmo-tools':
-        specifier: 0.19.1
-        version: 0.19.1(redis@6.3.1)
+        specifier: 0.28.0
+        version: 0.28.0(redis@6.3.1)
       '@types/node':
         specifier: 25.5.0
         version: 25.5.0
@@ -53,18 +53,18 @@ packages:
     peerDependencies:
       effect: ^4.0.4
 
-  '@effect/platform-node-shared@4.1.0':
-    resolution: {integrity: sha512-uYQfFRoxWLo8fIhiSeBcmz/R1ooOfE3HF3cWHFgxz82tZMk2Wn02BGABcdLmaAch9VpDLbtWnuhSxNyBsGMUFg==}
+  '@effect/platform-node-shared@4.1.1':
+    resolution: {integrity: sha512-29zdEDs3i5W+t92+mWTFNSfzSHsTpZMcFZ9k4lkkz4tETlC1m4lRwjdjieJtvQ/bKHMnYrCtZwizsBFSf3L5Yg==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: ^4.1.0
+      effect: ^4.1.1
 
-  '@effect/platform-node@4.1.0':
-    resolution: {integrity: sha512-v+X7moGVF9k5oMVvz0slA+NgtEod+W+oygeI285MDJgSlUCW3JcqElj+cD3rlijFZtpKhC7RLkU1GuCxjGHTpA==}
+  '@effect/platform-node@4.1.1':
+    resolution: {integrity: sha512-Oy3eP27XeipUgejftptHy0zf2W75HU8/yPKwBqdz8uYxAvWdf4c48OFYs6KJX/+uIEKdMjnF6mXYgbauWgIcVA==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: ^4.1.0
-      redis: '>=5.0.0 <7.0.0'
+      effect: ^4.1.1
+      redis: '>=5.1.0 <7.0.0'
 
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
@@ -316,18 +316,18 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
-  '@typeonce/oxlint-plugin-ritmo@0.19.1':
-    resolution: {integrity: sha512-KblhVsffgDAPSKa8J0lFmYJduSThqy+ebRcCfS0bOjc6gHZ3mpKYbjEafzA7HTm+oPiOoCaOMWX58ET8C8AMRA==}
-    engines: {node: '>=20'}
+  '@typeonce/oxlint-plugin-ritmo@0.28.0':
+    resolution: {integrity: sha512-xBEsLVxy86lh5TBZxhwR3Hgiw67tg189q0gJhkervqUYZ+Oj+33flBROJD/KzpENY+fECoO+5r+2+Gc48uwH4Q==}
+    engines: {node: '>=22.12'}
     peerDependencies:
       oxlint: '>=1.86.0'
 
-  '@typeonce/ritmo-browser@0.19.1':
-    resolution: {integrity: sha512-JucYoH+IRycrPyOTCKhetqnMrVxYsM2zsnTcJrBKaEIPta9vxoiKX1tyEsSQEzyb9w8BVGS36ZXFlmluLyMIYA==}
-    engines: {node: '>=20'}
+  '@typeonce/ritmo-browser@0.28.0':
+    resolution: {integrity: sha512-2czT5YCrEYNlSruelO/qRUBXXhzZuQrGIj4Qp0R0PeDNrRFR4FDMFcRdbetMP4X+0CoBJf5vYQXGkmpEn6qrkQ==}
+    engines: {node: '>=22'}
 
-  '@typeonce/ritmo-devtools@0.19.1':
-    resolution: {integrity: sha512-vrxr84eQdBU69lE/8BfIGUhX9T8BgdDRAYcTAnPehWIu2nWeIz/1Dp38A103aegnTiPcNmdVOl3UvqslNsxA2g==}
+  '@typeonce/ritmo-devtools@0.28.0':
+    resolution: {integrity: sha512-3RP/hGxzw2AC/ya0bwpTlzaWoNmnYHWblOxSTlgasaBGRjyLsUBXmDUxIh7/v5mAsFiqkfJKAa43+s4PTvd8WA==}
     engines: {node: '>=22.15'}
     hasBin: true
     peerDependencies:
@@ -345,18 +345,18 @@ packages:
       vite:
         optional: true
 
-  '@typeonce/ritmo-netcode@0.19.1':
-    resolution: {integrity: sha512-rbCVihPP7aNzVv2Xu7e9omujGKjfGJrkJjR1fXOb2s0Fl3+i8BLKiGQp7fgaj9A27ICmVuo0WPE+XKFavJ3LRA==}
-    engines: {node: '>=20'}
+  '@typeonce/ritmo-netcode@0.28.0':
+    resolution: {integrity: sha512-M6n3DXbBZExuAeMN+BZx2lI8l6OXJ50C5yasdVgJtc5gAl2+1nJWhpqX0stXqFqt2BhCRlZw/XC1WTU3sNvEHw==}
+    engines: {node: '>=22'}
 
-  '@typeonce/ritmo-tools@0.19.1':
-    resolution: {integrity: sha512-oS3+HZgNSobItpHrDREkHhzo+Xbk0rq6CRWDi+Qjw+15KUTGrBQOXR5TRKT3ez7kr2/ZC0Hf4f1mnLfxIW0rPg==}
-    engines: {node: '>=20'}
+  '@typeonce/ritmo-tools@0.28.0':
+    resolution: {integrity: sha512-P60FcQYg+Y5F1DZwsm8Iso9ZuRtzrKlStl69in+njYrNXyVwa/E12+Ihth64ylH4k38jYYDKlHs8avQyyaOtdw==}
+    engines: {node: '>=22.19'}
     hasBin: true
 
-  '@typeonce/ritmo@0.19.1':
-    resolution: {integrity: sha512-DMh7GWGNIZaXVYXeKLaoDFbCa/n2Kdx1WPgvqXj+kM2bxC8VhMKn4jt26UXPWpWA5zWwQN/UUwMQr4qln2fEBw==}
-    engines: {node: '>=20'}
+  '@typeonce/ritmo@0.28.0':
+    resolution: {integrity: sha512-/wammJ9h5VDieTIIhLuAPHf1kZjUI6ypP8+75EnD4n0Ft9Jf1PvN3IefcTe7Ui5CzT25Xpy9qPz2QhhQ2118cQ==}
+    engines: {node: '>=22'}
     peerDependencies:
       typescript: '>=5.9'
     peerDependenciesMeta:
@@ -496,8 +496,8 @@ packages:
   effect@4.0.4:
     resolution: {integrity: sha512-Sr50OeVSC3M5UkoUYUhFf3EULryhGaZZUf6OzDHTvaznOw7HRlxOKdF3/4nvQXHL22StOyMG3Cvo8Bt7xUp+Ng==}
 
-  effect@4.1.0:
-    resolution: {integrity: sha512-lGx2MJJyrXA8RZb2UpQ/0Nkb5Utaimby7oD92+18noBxLPE85IFOvptdzau8dvcxAOwfwHo9iqapbKeFzqQM/Q==}
+  effect@4.1.1:
+    resolution: {integrity: sha512-XYu65BrcmNqu5i7PPvP4dqL+R5ma37zIsfuSPjcn78mog+6e5PkilNg7Xo+pBpjXJYlWEIpH4j91tMrfW05CMw==}
 
   fdir@6.5.0:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
@@ -719,19 +719,19 @@ snapshots:
     dependencies:
       effect: 4.0.4
 
-  '@effect/platform-node-shared@4.1.0(effect@4.1.0)':
+  '@effect/platform-node-shared@4.1.1(effect@4.1.1)':
     dependencies:
       '@types/ws': 8.18.2
-      effect: 4.1.0
+      effect: 4.1.1
       ws: 8.22.0
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node@4.1.0(effect@4.1.0)(redis@6.3.1)':
+  '@effect/platform-node@4.1.1(effect@4.1.1)(redis@6.3.1)':
     dependencies:
-      '@effect/platform-node-shared': 4.1.0(effect@4.1.0)
-      effect: 4.1.0
+      '@effect/platform-node-shared': 4.1.1(effect@4.1.1)
+      effect: 4.1.1
       redis: 6.3.1
       undici: 8.12.3
     transitivePeerDependencies:
@@ -864,21 +864,21 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@typeonce/oxlint-plugin-ritmo@0.19.1(oxlint@1.90.0)':
+  '@typeonce/oxlint-plugin-ritmo@0.28.0(oxlint@1.90.0)':
     dependencies:
       '@oxlint/plugins': 1.90.0
       oxlint: 1.90.0
 
-  '@typeonce/ritmo-browser@0.19.1(typescript@7.0.2)':
+  '@typeonce/ritmo-browser@0.28.0(typescript@7.0.2)':
     dependencies:
-      '@typeonce/ritmo': 0.19.1(typescript@7.0.2)
+      '@typeonce/ritmo': 0.28.0(typescript@7.0.2)
     transitivePeerDependencies:
       - typescript
 
-  '@typeonce/ritmo-devtools@0.19.1(oxlint@1.90.0)(playwright@1.64.0)(rolldown@1.2.16)(typescript@7.0.2)(vite@8.3.1(@types/node@25.5.0))':
+  '@typeonce/ritmo-devtools@0.28.0(oxlint@1.90.0)(playwright@1.64.0)(rolldown@1.2.16)(typescript@7.0.2)(vite@8.3.1(@types/node@25.5.0))':
     dependencies:
-      '@typeonce/ritmo': 0.19.1(typescript@7.0.2)
-      '@typeonce/ritmo-netcode': 0.19.1(typescript@7.0.2)
+      '@typeonce/ritmo': 0.28.0(typescript@7.0.2)
+      '@typeonce/ritmo-netcode': 0.28.0(typescript@7.0.2)
     optionalDependencies:
       oxlint: 1.90.0
       playwright: 1.64.0
@@ -887,17 +887,17 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@typeonce/ritmo-netcode@0.19.1(typescript@7.0.2)':
+  '@typeonce/ritmo-netcode@0.28.0(typescript@7.0.2)':
     dependencies:
-      '@typeonce/ritmo': 0.19.1(typescript@7.0.2)
+      '@typeonce/ritmo': 0.28.0(typescript@7.0.2)
     transitivePeerDependencies:
       - typescript
 
-  '@typeonce/ritmo-tools@0.19.1(redis@6.3.1)':
+  '@typeonce/ritmo-tools@0.28.0(redis@6.3.1)':
     dependencies:
-      '@effect/platform-node': 4.1.0(effect@4.1.0)(redis@6.3.1)
-      '@effect/platform-node-shared': 4.1.0(effect@4.1.0)
-      effect: 4.1.0
+      '@effect/platform-node': 4.1.1(effect@4.1.1)(redis@6.3.1)
+      '@effect/platform-node-shared': 4.1.1(effect@4.1.1)
+      effect: 4.1.1
       jpeg-js: 0.4.4
       pngjs: 7.0.0
     transitivePeerDependencies:
@@ -905,7 +905,7 @@ snapshots:
       - redis
       - utf-8-validate
 
-  '@typeonce/ritmo@0.19.1(typescript@7.0.2)':
+  '@typeonce/ritmo@0.28.0(typescript@7.0.2)':
     optionalDependencies:
       typescript: 7.0.2
 
@@ -981,7 +981,7 @@ snapshots:
 
   effect@4.0.4: {}
 
-  effect@4.1.0: {}
+  effect@4.1.1: {}
 
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
